@@ -19,36 +19,30 @@
 
     <!-- 题目区域 -->
     <div id="questionArea" class="question-area">
-        <div class="empty-state">
-            <p>点击「换一题」开始刷题，或先到「录入错题」页面添加题目。</p>
-        </div>
+        <div class="loading">正在加载题目…</div>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-// ── 最近题目去重（sessionStorage） ──────────────────
-const Q_STORAGE_KEY = 'recent_question_ids';
+var Q_STORAGE_KEY = 'recent_question_ids';
+var currentQuestion = null;
 
 function getRecentIds() {
     try { return JSON.parse(sessionStorage.getItem(Q_STORAGE_KEY) || '[]'); }
     catch(e) { return []; }
 }
 function addRecentId(id) {
-    let ids = getRecentIds();
+    var ids = getRecentIds();
     ids.push(id);
     if (ids.length > 10) ids = ids.slice(-10);
     sessionStorage.setItem(Q_STORAGE_KEY, JSON.stringify(ids));
 }
 
-// 当前展示的题目数据缓存
-let currentQuestion = null;
-
-// ── Toast 消息 ──────────────────────────────────
 function showToast(msg, type) {
     type = type || 'info';
-    const toast = document.getElementById('msgToast');
+    var toast = document.getElementById('msgToast');
     toast.textContent = msg;
     toast.className = 'toast toast-' + type;
     toast.style.display = 'block';
@@ -64,28 +58,38 @@ function showToast(msg, type) {
     }
 })();
 
-// ── 加载随机题目 ─────────────────────────────────
+// ── 事件绑定 ──────────────────────────────────
 document.getElementById('refreshBtn').addEventListener('click', loadQuestion);
 document.getElementById('subjectFilter').addEventListener('change', function() {
     sessionStorage.removeItem(Q_STORAGE_KEY);
     loadQuestion();
 });
 
-async function loadQuestion() {
+// ── 加载随机题目 ─────────────────────────────────
+function buildUrl() {
+    var parts = [];
     var subjectId = document.getElementById('subjectFilter').value;
     var excludeIds = getRecentIds().join(',');
-    var area = document.getElementById('questionArea');
-    area.innerHTML = '<div class="loading">加载中…</div>';
+    if (subjectId) parts.push('subject_id=' + encodeURIComponent(subjectId));
+    if (excludeIds) parts.push('exclude=' + encodeURIComponent(excludeIds));
+    return '/api/random_question' + (parts.length ? '?' + parts.join('&') : '');
+}
 
-    var url = '/api/random_question?';
-    if (subjectId) url += 'subject_id=' + subjectId + '&';
-    if (excludeIds) url += 'exclude=' + encodeURIComponent(excludeIds);
+async function loadQuestion() {
+    var area = document.getElementById('questionArea');
+    area.innerHTML = '<div class="loading"><span class="spinner"></span> 加载中…</div>';
 
     try {
-        var resp = await fetch(url);
+        var resp = await fetch(buildUrl());
         var q = await resp.json();
         if (!q) {
-            area.innerHTML = '<div class="empty-state"><p>没有更多题目了！请先录入错题或更换筛选条件。</p></div>';
+            var hasQuestions = getRecentIds().length > 0;
+            area.innerHTML = '<div class="empty-state">'
+                + '<div class="empty-icon">&#128218;</div>'
+                + (hasQuestions
+                    ? '<p>当前筛选条件下没有更多题目了</p><p class="empty-hint">更换筛选科目继续刷题，或前往<a href="/add">录入错题</a></p>'
+                    : '<p>题库中还没有题目</p><p class="empty-hint">前往<a href="/add">录入错题</a>添加第一道题目吧</p>')
+                + '</div>';
             document.getElementById('questionCounter').textContent = '';
             return;
         }
@@ -93,7 +97,7 @@ async function loadQuestion() {
         addRecentId(q.id);
         renderQuestion(q);
     } catch(e) {
-        area.innerHTML = '<div class="empty-state"><p>加载失败，请重试。</p></div>';
+        area.innerHTML = '<div class="empty-state"><p>加载失败，请检查网络后重试</p></div>';
     }
 }
 
@@ -110,6 +114,7 @@ function renderQuestion(q) {
     }
 
     var typeLabel = q.question_type === 'choice' ? '选择题' : '解答题';
+    var typeIcon = q.question_type === 'choice' ? '&#9741;' : '&#9997;';
 
     // 题干配图
     var stemImageHtml = '';
@@ -136,15 +141,15 @@ function renderQuestion(q) {
     var essayBtnHtml = '';
     if (q.question_type === 'essay') {
         essayBtnHtml = '<div class="essay-actions">' +
-            '<button class="btn btn-outline" onclick="showExplanation()">点击查看解析</button>' +
+            '<button class="btn btn-outline btn-lg" onclick="showExplanation()">点击查看解析</button>' +
             '</div>';
     }
 
     area.innerHTML =
-        '<div class="question-card">' +
+        '<div class="question-card animate-in">' +
         '<div class="question-header">' +
         '<span class="tag tag-subject" style="background:' + q.subject_color + '">' + q.subject_name + '</span>' +
-        '<span class="tag tag-type">' + typeLabel + '</span>' +
+        '<span class="tag tag-type">' + typeIcon + ' ' + typeLabel + '</span>' +
         examTag +
         '</div>' +
         '<div class="question-stem markdown-body">' + renderMD(q.stem) + '</div>' +
@@ -153,7 +158,7 @@ function renderQuestion(q) {
         essayBtnHtml +
         '<div id="explanationArea" class="explanation-area" style="display:none"></div>' +
         '<div id="nextBtnArea" class="next-btn-area" style="display:none">' +
-        '<button class="btn btn-primary" onclick="loadQuestion()">下一题</button>' +
+        '<button class="btn btn-primary btn-lg" onclick="loadQuestion()">下一题</button>' +
         '</div>' +
         '</div>';
 
@@ -165,14 +170,12 @@ async function selectAnswer(btn, userLabel) {
     var q = currentQuestion;
     if (!q) return;
 
-    // 禁用所有选项
     var allBtns = btn.parentElement.querySelectorAll('.option-btn');
     for (var i = 0; i < allBtns.length; i++) { allBtns[i].disabled = true; }
 
     var correctLabel = q.correct_answer;
     var isCorrect = (userLabel === correctLabel);
 
-    // 记录练习
     fetch('/api/record_practice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -197,16 +200,14 @@ async function selectAnswer(btn, userLabel) {
         }
     }
 
-    // 自动展开解析
     showExplanation();
 }
 
-// ── 解答题 & 选择题共用：显示解析 ────────────────
+// ── 显示解析 ────────────────────────────────────
 function showExplanation() {
     var q = currentQuestion;
     if (!q) return;
 
-    // 解答题：记录练习（无对错判断）
     if (q.question_type === 'essay') {
         var btn = document.querySelector('.essay-actions .btn');
         if (btn) btn.style.display = 'none';
@@ -238,6 +239,9 @@ function showExplanation() {
         '</div>';
     area.style.display = 'block';
     nextArea.style.display = 'block';
+
+    // 滚动到解析区
+    area.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // 初始加载一题

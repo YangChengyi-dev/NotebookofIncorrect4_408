@@ -16,14 +16,14 @@
     </div>
 
     <!-- 各科目统计 -->
-    <h3 class="section-title">各科目统计</h3>
-    {% if stats %}
+    <h3 style="font-size:1.1rem;font-weight:600;margin-bottom:16px;color:var(--text-secondary)">各科目统计</h3>
+    {% if stats and total_questions > 0 %}
     <div class="stats-table-wrap">
         <table class="stats-table">
             <thead>
                 <tr>
                     <th>科目</th>
-                    <th>题目数量</th>
+                    <th>题目数</th>
                     <th>正确</th>
                     <th>错误</th>
                     <th>正确率</th>
@@ -35,7 +35,7 @@
                     <td>
                         <span class="tag tag-subject" style="background:{{ s.color }}">{{ s.name }}</span>
                     </td>
-                    <td>{{ s.total }}</td>
+                    <td><strong>{{ s.total }}</strong></td>
                     <td class="text-success">{{ s.correct }}</td>
                     <td class="text-danger">{{ s.wrong }}</td>
                     <td>
@@ -51,7 +51,9 @@
     </div>
     {% else %}
     <div class="empty-state">
-        <p>暂无练习记录，快去刷题吧！</p>
+        <div class="empty-icon">&#128202;</div>
+        <p>暂无统计数据</p>
+        <p class="empty-hint">先去<a href="/add">录入错题</a>并开始<a href="/">刷题</a>吧</p>
     </div>
     {% endif %}
 </div>

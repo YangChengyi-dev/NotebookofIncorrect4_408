@@ -10,7 +10,9 @@
 <body>
     <nav class="navbar">
         <div class="nav-inner">
-            <a href="/" class="nav-brand">408 错题本</a>
+            <a href="/" class="nav-brand">
+                <span class="nav-brand-icon">&#x1F4D6;</span> 408 错题本
+            </a>
             <div class="nav-links">
                 <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">刷题</a>
                 <a href="/add" class="nav-link {% if request.path == '/add' %}active{% endif %}">录入错题</a>
@@ -21,8 +23,10 @@
     <main class="container">
         {% block content %}{% endblock %}
     </main>
+    <footer class="app-footer">
+        <p>408 考研错题收录与刷题系统 &mdash; 祝你一战成硕</p>
+    </footer>
     <script>
-        // 全局 Markdown 渲染辅助函数
         marked.setOptions({ breaks: true, gfm: true });
         function renderMD(text) {
             if (!text) return '';

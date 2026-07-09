@@ -178,13 +178,14 @@ def stats_page():
 def random_question():
     """随机获取一道题目"""
     db = get_db()
-    subject_id = request.args.get('subject_id', type=int)
-    exclude_ids = request.args.get('exclude', '')
+    subject_id = request.args.get('subject_id', '').strip()
+    subject_id = int(subject_id) if subject_id else None
+    exclude_raw = request.args.get('exclude', '').strip()
 
     excluded = []
-    if exclude_ids:
+    if exclude_raw:
         try:
-            excluded = [int(x) for x in exclude_ids.split(',') if x.strip()]
+            excluded = [int(x.strip()) for x in exclude_raw.split(',') if x.strip()]
         except ValueError:
             pass
 
