@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="add-page">
+    <h2 class="page-title">录入错题</h2>
+
+    <form action="/api/submit_question" method="POST" enctype="multipart/form-data" class="add-form" onsubmit="return validateForm()">
+
+        <!-- 1. 科目 -->
+        <div class="form-group">
+            <label class="form-label"><span class="required">*</span>科目</label>
+            <select name="subject_id" id="subjectSelect" class="form-select" required>
+                <option value="">请选择科目</option>
+                {% for s in subjects %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- 2. 题型 -->
+        <div class="form-group">
+            <label class="form-label"><span class="required">*</span>题型</label>
+            <div class="radio-group">
+                <label class="radio-item">
+                    <input type="radio" name="question_type" value="choice" checked onchange="toggleType()">
+                    <span class="radio-mark"></span> 选择题
+                </label>
+                <label class="radio-item">
+                    <input type="radio" name="question_type" value="essay" onchange="toggleType()">
+                    <span class="radio-mark"></span> 解答题
+                </label>
+            </div>
+        </div>
+
+        <!-- 3. 是否真题 -->
+        <div class="form-group">
+            <label class="form-label">是否真题</label>
+            <label class="checkbox-item">
+                <input type="checkbox" name="is_real_exam" id="isRealExam" onchange="toggleRealExam()">
+                <span class="checkbox-mark"></span> 勾选为真题
+            </label>
+        </div>
+
+        <!-- 真题：年份 + 题号 -->
+        <div id="realExamFields" class="real-exam-fields" style="display:none">
+            <div class="form-row">
+                <div class="form-group form-group-half">
+                    <label class="form-label"><span class="required">*</span>年份</label>
+                    <input type="number" name="exam_year" class="form-input" placeholder="如 2024" min="2000" max="2099">
+                </div>
+                <div class="form-group form-group-half">
+                    <label class="form-label"><span class="required">*</span>题号</label>
+                    <input type="number" name="exam_number" class="form-input" placeholder="如 23" min="1">
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 题干 -->
+        <div class="form-group">
+            <label class="form-label"><span class="required">*</span>题干</label>
+            <textarea name="stem" class="form-textarea" rows="6" required
+                placeholder="支持 Markdown：**加粗**、`行内代码`、&#10;```&#10;代码块&#10;```&#10;等格式"></textarea>
+            <span class="form-hint">支持 Markdown 格式：<code>**加粗**</code>、<code>`代码`</code>、<code>```代码块```</code> 等</span>
+        </div>
+
+        <!-- 5. 题干配图 -->
+        <div class="form-group">
+            <label class="form-label">题干配图</label>
+            <input type="file" name="stem_image" class="form-file" accept=".jpg,.jpeg,.png,.gif,.webp">
+            <span class="form-hint">支持 jpg/png/gif/webp，≤ 5MB，非必填</span>
+        </div>
+
+        <!-- 6. 选项录入（仅选择题） -->
+        <div id="choicesSection" class="choices-section">
+            <h3 class="section-title">选项录入</h3>
+            {% for label in ['A', 'B', 'C', 'D'] %}
+            <div class="form-group">
+                <label class="form-label"><span class="required">*</span>选项 {{ label }}</label>
+                <input type="text" name="option_{{ label }}" class="form-input" placeholder="请输入选项 {{ label }} 的内容">
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 7. 正确答案（仅选择题） -->
+        <div id="answerSection" class="form-group">
+            <label class="form-label"><span class="required">*</span>正确答案</label>
+            <select name="correct_answer" class="form-select form-select-sm">
+                <option value="">请选择正确答案</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+            </select>
+        </div>
+
+        <!-- 8. 解析 -->
+        <div class="form-group">
+            <label class="form-label"><span class="required">*</span>解析</label>
+            <textarea name="explanation" class="form-textarea" rows="5" required
+                placeholder="支持 Markdown 格式"></textarea>
+            <span class="form-hint">支持 Markdown 格式</span>
+        </div>
+
+        <!-- 9. 解析配图 -->
+        <div class="form-group">
+            <label class="form-label">解析配图</label>
+            <input type="file" name="explanation_image" class="form-file" accept=".jpg,.jpeg,.png,.gif,.webp">
+            <span class="form-hint">支持 jpg/png/gif/webp，≤ 5MB，非必填</span>
+        </div>
+
+        <!-- 10. 提交 -->
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">提交录入</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleType() {
+    const type = document.querySelector('input[name="question_type"]:checked').value;
+    const isChoice = type === 'choice';
+    document.getElementById('choicesSection').style.display = isChoice ? 'block' : 'none';
+    document.getElementById('answerSection').style.display = isChoice ? 'block' : 'none';
+}
+
+function toggleRealExam() {
+    const checked = document.getElementById('isRealExam').checked;
+    document.getElementById('realExamFields').style.display = checked ? 'flex' : 'none';
+    if (!checked) {
+        document.querySelector('[name="exam_year"]').value = '';
+        document.querySelector('[name="exam_number"]').value = '';
+    }
+}
+
+function validateForm() {
+    const type = document.querySelector('input[name="question_type"]:checked').value;
+    if (type === 'choice') {
+        const labels = ['A','B','C','D'];
+        for (const l of labels) {
+            const val = document.querySelector(`[name="option_${l}"]`).value.trim();
+            if (!val) {
+                alert('请填写选项 ' + l + ' 的内容');
+                return false;
+            }
+        }
+        if (!document.querySelector('[name="correct_answer"]').value) {
+            alert('请选择正确答案');
+            return false;
+        }
+    }
+    if (document.getElementById('isRealExam').checked) {
+        const year = document.querySelector('[name="exam_year"]').value;
+        const num = document.querySelector('[name="exam_number"]').value;
+        if (!year || !num) {
+            alert('请填写真题的年份和题号');
+            return false;
+        }
+    }
+    return true;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="stats-page">
+    <h2 class="page-title">练习统计</h2>
+
+    <!-- 总览卡片 -->
+    <div class="stats-overview">
+        <div class="stat-card">
+            <div class="stat-number">{{ total_questions }}</div>
+            <div class="stat-label">总题目数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ total_practices }}</div>
+            <div class="stat-label">总练习次数</div>
+        </div>
+    </div>
+
+    <!-- 各科目统计 -->
+    <h3 class="section-title">各科目统计</h3>
+    {% if stats %}
+    <div class="stats-table-wrap">
+        <table class="stats-table">
+            <thead>
+                <tr>
+                    <th>科目</th>
+                    <th>题目数量</th>
+                    <th>正确</th>
+                    <th>错误</th>
+                    <th>正确率</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stats %}
+                <tr>
+                    <td>
+                        <span class="tag tag-subject" style="background:{{ s.color }}">{{ s.name }}</span>
+                    </td>
+                    <td>{{ s.total }}</td>
+                    <td class="text-success">{{ s.correct }}</td>
+                    <td class="text-danger">{{ s.wrong }}</td>
+                    <td>
+                        <div class="accuracy-bar-wrap">
+                            <div class="accuracy-bar" style="width:{{ s.accuracy }}%"></div>
+                        </div>
+                        <span class="accuracy-text">{{ s.accuracy }}%</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>暂无练习记录，快去刷题吧！</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

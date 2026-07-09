@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>408 考研错题本</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">408 错题本</a>
+            <div class="nav-links">
+                <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">刷题</a>
+                <a href="/add" class="nav-link {% if request.path == '/add' %}active{% endif %}">录入错题</a>
+                <a href="/stats" class="nav-link {% if request.path == '/stats' %}active{% endif %}">统计</a>
+            </div>
+        </div>
+    </nav>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+    <script>
+        // 全局 Markdown 渲染辅助函数
+        marked.setOptions({ breaks: true, gfm: true });
+        function renderMD(text) {
+            if (!text) return '';
+            return marked.parse(text);
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
