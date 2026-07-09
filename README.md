@@ -8,7 +8,7 @@
 |------|------|
 | 后端 | Python 3.11 / Flask |
 | 数据库 | SQLite（免配置，数据文件在 `instance/exam408.db`） |
-| 前端 | 原生 HTML + CSS + JavaScript（marked.js 渲染 Markdown） |
+| 前端 | 原生 HTML + CSS + JavaScript（marked.js 本地化，无需联网） |
 | 图片 | 本地存储于 `static/uploads/`，自动生成唯一文件名 |
 
 ## 快速启动
@@ -30,7 +30,8 @@ python app.py
 │   └── exam408.db          # SQLite 数据库（自动创建）
 ├── static/
 │   ├── style.css           # 全局样式
-│   └── uploads/            # 题目与解析配图（自动创建）
+│   ├── marked.min.js        # Markdown 渲染库（本地离线版）
+│   └── uploads/             # 题目与解析配图（自动创建）
 ├── templates/
 │   ├── base.html           # 基础模板（导航栏 + 页脚）
 │   ├── index.html          # 刷题页面
@@ -88,4 +89,4 @@ Flask 需预先安装（本项目已安装）：
 pip install Flask
 ```
 
-marked.js 通过 CDN 加载 `https://cdn.jsdelivr.net/npm/marked/marked.min.js`，需确保网络能访问。
+marked.js（约 39KB）已本地化至 `static/marked.min.js`，无需联网即可使用。
